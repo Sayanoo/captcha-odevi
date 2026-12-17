@@ -13,14 +13,15 @@
       <h1>CAPTCHA Ödevi</h1>
     </div>
     <p class="alt-baslik">Devam etmek için hesabınıza giriş yapın.</p>
+    <div class="bilgi-kutu" style="margin-bottom:4px">Deneme hesabı: kullanıcı adı <b>demo</b>, şifre <b>Demo1234</b></div>
 
     <form id="girisFormu" autocomplete="off">
       <label for="kullaniciAdi">Kullanıcı Adı</label>
-      <input type="text" id="kullaniciAdi" maxlength="20" required>
+      <input type="text" id="kullaniciAdi" maxlength="20" required autocomplete="off" autocapitalize="none" spellcheck="false">
 
       <label for="sifre">Şifre</label>
       <div class="sifre-kutu">
-        <input type="password" id="sifre" maxlength="64" required>
+        <input type="password" id="sifre" maxlength="64" required autocomplete="new-password">
         <button type="button" class="goster-btn">Göster</button>
       </div>
 
@@ -49,6 +50,7 @@
     demoKullaniciOlustur();
     captchaCiz(canvas);
     sifreGosterBagla();
+    capsLockBagla();
 
     // Zaten giriş yapılmışsa panele git
     if (oturumGetir()) location.href = "panel.html";

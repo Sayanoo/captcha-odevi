@@ -185,3 +185,21 @@ function sifreGosterBagla() {
     });
   });
 }
+
+// ---------- Caps Lock uyarısı ----------
+// Şifre yazarken Caps Lock açıksa uyarır (yanlış şifre girmeyi önler).
+function capsLockBagla() {
+  document.querySelectorAll('input[type="password"]').forEach(input => {
+    const uyari = document.createElement("p");
+    uyari.className = "aciklama";
+    uyari.style.color = "#b45309";
+    uyari.style.display = "none";
+    uyari.textContent = "⚠ Caps Lock açık!";
+    input.parentElement.after(uyari);
+    const kontrol = e => {
+      if (e.getModifierState) uyari.style.display = e.getModifierState("CapsLock") ? "block" : "none";
+    };
+    input.addEventListener("keydown", kontrol);
+    input.addEventListener("keyup", kontrol);
+  });
+}
