@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPTCHA Ödevi - Kullanıcı Girişi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="kart">
+    <div class="logo">
+      <div class="logo-ikon">🔒</div>
+      <h1>CAPTCHA Ödevi</h1>
+    </div>
+    <p class="alt-baslik">Devam etmek için hesabınıza giriş yapın.</p>
+
+    <form id="girisFormu" autocomplete="off">
+      <label for="kullaniciAdi">Kullanıcı Adı</label>
+      <input type="text" id="kullaniciAdi" maxlength="20" required>
+
+      <label for="sifre">Şifre</label>
+      <div class="sifre-kutu">
+        <input type="password" id="sifre" maxlength="64" required>
+        <button type="button" class="goster-btn">Göster</button>
+      </div>
+
+      <label for="captchaGiris">Doğrulama Kodu</label>
+      <div class="captcha-satir">
+        <canvas id="captcha" width="190" height="50"></canvas>
+        <button type="button" class="yenile-btn" id="yenileBtn" title="Yeni kod">↻</button>
+      </div>
+      <input type="text" id="captchaGiris" maxlength="6" placeholder="Resimdeki kodu yazın" required style="margin-top:8px">
+      <p class="aciklama">Kodu okuyamıyorsanız ↻ düğmesiyle yenileyin.</p>
+
+      <button type="submit" class="ana-btn" id="girisBtn">Giriş Yap</button>
+      <div class="mesaj" id="mesaj"></div>
+    </form>
+
+    <p class="alt-link">Hesabınız yok mu? <a href="kayit.html">Kayıt olun</a></p>
+  </div>
+
+  <script src="guvenlik.js"></script>
+  <script>
+    const canvas = document.getElementById("captcha");
+    const mesaj = document.getElementById("mesaj");
+    const girisBtn = document.getElementById("girisBtn");
+    let sayacZamanlayici = null;
+
+    demoKullaniciOlustur();
+    captchaCiz(canvas);
+    sifreGosterBagla();
+
+    // Zaten giriş yapılmışsa panele git
+    if (oturumGetir()) location.href = "panel.html";
+
+    document.getElementById("yenileBtn").addEventListener("click", () => {
+      captchaCiz(canvas);
+      document.getElementById("captchaGiris").value = "";
+    });
+
+    function mesajGoster(metin, tur) {
+      mesaj.textContent = metin;
+      mesaj.className = "mesaj " + tur;
+    }
+
+    function kilitSayaci(kullaniciAdi) {
+      clearInterval(sayacZamanlayici);
+      girisBtn.disabled = true;
+      const guncelle = () => {
+        const kalan = kalanKilitSaniye(kullaniciAdi);
+        if (kalan <= 0) {
+          clearInterval(sayacZamanlayici);
+          girisBtn.disabled = false;
+          mesajGoster("Tekrar deneyebilirsiniz.", "basari");
+          return;
+        }
+        mesajGoster(`Çok fazla hatalı deneme yapıldı. Hesap ${kalan} saniye kilitli.`, "hata");
+      };
+      guncelle();
+      sayacZamanlayici = setInterval(guncelle, 1000);
+    }
+
+    document.getElementById("girisFormu").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const kullaniciAdi = document.getElementById("kullaniciAdi").value.trim().toLowerCase();
+      const sifre = document.getElementById("sifre").value;
+      const kod = document.getElementById("captchaGiris").value;
+
+      // 1) Hesap kilitli mi?
+      if (kalanKilitSaniye(kullaniciAdi) > 0) {
+        kilitSayaci(kullaniciAdi);
+        return;
+      }
+
+      // 2) Doğrulama kodu doğru mu? (Yanlışsa şifre hiç kontrol edilmez.)
+      if (!captchaDogruMu(kod)) {
+        mesajGoster("Doğrulama kodu hatalı. Lütfen yeni kodu girin.", "hata");
+        captchaCiz(canvas);
+        document.getElementById("captchaGiris").value = "";
+        return;
+      }
+
+      // 3) Kullanıcı adı ve şifre kontrolü
+      const kullanici = kullanicilariGetir()[kullaniciAdi];
+      const dogru = kullanici && (await sha256(kullanici.tuz + sifre)) === kullanici.hash;
+
+      // Her denemeden sonra kod değişir (aynı kod tekrar kullanılamaz)
+      captchaCiz(canvas);
+      document.getElementById("captchaGiris").value = "";
+
+      if (dogru) {
+        denemeleriSifirla(kullaniciAdi);
+        oturumAc(kullaniciAdi);
+        mesajGoster("Giriş başarılı, yönlendiriliyorsunuz...", "basari");
+        setTimeout(() => (location.href = "panel.html"), 700);
+      } else {
+        const durum = hataliDenemeEkle(kullaniciAdi);
+        document.getElementById("sifre").value = "";
+        if (kalanKilitSaniye(kullaniciAdi) > 0) {
+          kilitSayaci(kullaniciAdi);
+        } else {
+          // Hangisinin yanlış olduğu söylenmez (saldırgana ipucu vermemek için)
+          const kalanHak = MAKS_HATALI_DENEME - durum.hata;
+          mesajGoster(`Kullanıcı adı veya şifre hatalı. Kalan deneme hakkı: ${kalanHak}`, "hata");
+        }
+      }
+    });
+  </script>
+</body>
+</html>

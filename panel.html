@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPTCHA Ödevi - Panel</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="guvenlik.js"></script>
+  <script>
+    // Oturum yoksa sayfa hiç gösterilmeden giriş sayfasına gönder
+    if (!oturumGetir()) location.replace("index.html");
+  </script>
+</head>
+<body>
+  <div class="kart genis">
+    <div class="ust-bar">
+      <div class="logo">
+        <div class="logo-ikon">🔒</div>
+        <h1>Hoş geldin, <span id="kullaniciAdi"></span>!</h1>
+      </div>
+      <button class="cikis-btn" id="cikisBtn">Çıkış Yap</button>
+    </div>
+
+    <div class="bilgi-kutu">
+      Giriş zamanı: <b id="girisZamani"></b><br>
+      Oturum <b id="kalanSure"></b> içinde işlem yapılmazsa otomatik kapanacak.
+    </div>
+
+    <h2>Bu sitede kullanılan güvenlik önlemleri</h2>
+    <ul class="onlem-listesi">
+      <li><b>Doğrulama kodu (CAPTCHA):</b> Giriş ve kayıtta resimdeki kod istenir. Harfler eğik, renkli ve çizgili çizildiği için robotlar okuyamaz. Kod her denemeden sonra değişir.</li>
+      <li><b>Şifre özetleme (hash) ve tuzlama:</b> Şifreler açık hâlde saklanmaz. Rastgele bir "tuz" eklenir ve SHA-256 ile özeti alınır. Böylece şifre listesi çalınsa bile asıl şifreler okunamaz.</li>
+      <li><b>Hatalı deneme kilidi:</b> Üç kez yanlış şifre girilirse hesap 30 saniye kilitlenir. Bu, şifreyi deneme yanılmayla bulmaya (kaba kuvvet saldırısı) karşı korur.</li>
+      <li><b>Belirsiz hata mesajı:</b> Hata mesajı "Kullanıcı adı veya şifre hatalı" der, hangisinin yanlış olduğunu söylemez. Saldırgan böylece hangi kullanıcı adlarının var olduğunu öğrenemez.</li>
+      <li><b>Güçlü şifre kuralı:</b> Şifre en az 8 karakter olmalı ve büyük harf, küçük harf ve rakam içermeli.</li>
+      <li><b>Oturum zaman aşımı:</b> 5 dakika işlem yapılmazsa oturum kendiliğinden kapanır.</li>
+      <li><b>Korumalı sayfa:</b> Giriş yapmadan bu sayfanın adresi yazılırsa kullanıcı giriş sayfasına geri gönderilir.</li>
+    </ul>
+  </div>
+
+  <script>
+    const oturum = oturumGetir();
+    if (oturum) {
+      document.getElementById("kullaniciAdi").textContent = oturum.kullanici;
+      document.getElementById("girisZamani").textContent = new Date(oturum.girisZamani).toLocaleString("tr-TR");
+
+      // Hareket olduğunda süreyi yenile
+      ["click", "keydown", "mousemove", "scroll"].forEach(olay =>
+        document.addEventListener(olay, oturumHareket, { passive: true }));
+
+      // Kalan süreyi göster, süre dolunca çıkış yap
+      setInterval(() => {
+        const o = oturumGetir();
+        if (!o) { location.replace("index.html"); return; }
+        const kalan = OTURUM_ZAMAN_ASIMI_DK * 60 - Math.floor((Date.now() - o.sonHareket) / 1000);
+        document.getElementById("kalanSure").textContent =
+          `${Math.floor(kalan / 60)} dk ${String(kalan % 60).padStart(2, "0")} sn`;
+      }, 1000);
+    }
+
+    document.getElementById("cikisBtn").addEventListener("click", () => {
+      oturumKapat();
+      location.replace("index.html");
+    });
+  </script>
+</body>
+</html>
